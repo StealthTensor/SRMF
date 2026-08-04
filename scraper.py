@@ -69,6 +69,7 @@ EXPECTED_TABS = [
     "responsibilities",
 ]
 
+
 # =============================================================================
 # Logging Setup
 # =============================================================================
@@ -91,9 +92,7 @@ def setup_logging(verbose=False):
     # File handler
     fh = logging.FileHandler("scraper.log", mode="a")
     fh.setLevel(logging.DEBUG)
-    fh.setFormatter(
-        logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
-    )
+    fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
     logger.addHandler(fh)
 
     return logger
@@ -111,12 +110,12 @@ def create_session(proxies_list=None):
         browser={"browser": "chrome", "platform": "linux", "desktop": True},
     )
     session.headers.update(HEADERS)
-    
+
     if proxies_list:
         proxy = random.choice(proxies_list)
         session.proxies = {"http": proxy, "https": proxy}
         log.debug(f"Using proxy: {proxy}")
-        
+
     return session
 
 
@@ -202,9 +201,7 @@ def extract_department_ids(page_html):
         for option in dept_select.find_all("option"):
             val = option.get("value", "").strip()
             if val:
-                departments.append(
-                    {"id": val, "name": option.text.strip()}
-                )
+                departments.append({"id": val, "name": option.text.strip()})
     return departments
 
 
@@ -241,9 +238,7 @@ def discover_from_ajax(session, nonce, page_html):
                 "facultyType": "",
                 "designation": "",
             }
-            resp = session.post(
-                AJAX_URL, data=data, headers=AJAX_HEADERS, timeout=20
-            )
+            resp = session.post(AJAX_URL, data=data, headers=AJAX_HEADERS, timeout=20)
             if resp.status_code == 200 and "/faculty/" in resp.text:
                 soup = BeautifulSoup(resp.text, "lxml")
                 links = soup.find_all("a", href=re.compile(r"/faculty/"))
@@ -252,9 +247,7 @@ def discover_from_ajax(session, nonce, page_html):
                     if href:
                         full_url = urljoin(BASE_URL, href)
                         faculty_urls.add(full_url)
-                log.info(
-                    f"AJAX action '{action}': found {len(links)} links"
-                )
+                log.info(f"AJAX action '{action}': found {len(links)} links")
 
                 # Try pagination
                 page_num = 2
@@ -424,9 +417,7 @@ def extract_photo_url(soup):
     # Method 2: Look for background-image CSS property
     for style_tag in soup.find_all("style"):
         text = style_tag.string or ""
-        match = re.search(
-            r"background:\s*url\(([^)]+)\)\s*center/cover", text
-        )
+        match = re.search(r"background:\s*url\(([^)]+)\)\s*center/cover", text)
         if match:
             url = match.group(1).strip("'\" ")
             if url and "wp-content/uploads" in url:
@@ -481,9 +472,7 @@ def extract_basic_info(soup):
 
     # Basic info from icon list (graduation, building, phone, email icons)
     # Find the icon list widget that has the faculty basic info
-    icon_lists = soup.find_all(
-        "div", class_="elementor-widget-icon-list"
-    )
+    icon_lists = soup.find_all("div", class_="elementor-widget-icon-list")
 
     for widget in icon_lists:
         classes = " ".join(widget.get("class", []))
@@ -541,9 +530,7 @@ def extract_campus_info(soup):
 
 def extract_text_field(soup, label):
     """Extract text following a bold label like EXPERIENCE or RESEARCH INTEREST."""
-    for widget in soup.find_all(
-        "div", class_="elementor-widget-text-editor"
-    ):
+    for widget in soup.find_all("div", class_="elementor-widget-text-editor"):
         container = widget.find("div", class_="elementor-widget-container")
         if not container:
             continue
@@ -551,9 +538,7 @@ def extract_text_field(soup, label):
         text = container.get_text(" ", strip=True)
         if label.upper() in text.upper():
             # Remove the label prefix
-            pattern = re.compile(
-                re.escape(label) + r"\s*:\s*", re.IGNORECASE
-            )
+            pattern = re.compile(re.escape(label) + r"\s*:\s*", re.IGNORECASE)
             cleaned = pattern.sub("", text).strip()
             return cleaned
 
@@ -562,9 +547,7 @@ def extract_text_field(soup, label):
 
 def extract_bio(soup):
     """Extract bio/personal summary paragraph."""
-    for widget in soup.find_all(
-        "div", class_="elementor-widget-text-editor"
-    ):
+    for widget in soup.find_all("div", class_="elementor-widget-text-editor"):
         parent = widget.find_parent("div", class_="elementor-column")
         if not parent:
             continue
@@ -576,8 +559,7 @@ def extract_bio(soup):
         # Skip widgets with labels (EXPERIENCE, RESEARCH INTEREST)
         text = container.get_text(" ", strip=True)
         if any(
-            label in text.upper()
-            for label in ["EXPERIENCE :", "RESEARCH INTEREST :"]
+            label in text.upper() for label in ["EXPERIENCE :", "RESEARCH INTEREST :"]
         ):
             continue
 
@@ -602,9 +584,7 @@ def extract_social_links(soup):
     }
 
     # Find inline icon lists (social links are usually inline)
-    for widget in soup.find_all(
-        "div", class_="elementor-widget-icon-list"
-    ):
+    for widget in soup.find_all("div", class_="elementor-widget-icon-list"):
         classes = " ".join(widget.get("class", []))
         if "elementor-icon-list--layout-inline" not in classes:
             continue
@@ -637,18 +617,12 @@ def extract_tabs(soup):
     tabs_data = {}
 
     # Find all tab widgets with faculty-specific tabs
-    tab_widgets = soup.find_all(
-        "div", class_="elementor-widget-tabs"
-    )
+    tab_widgets = soup.find_all("div", class_="elementor-widget-tabs")
 
     for widget in tab_widgets:
         # Get tab titles
-        titles = widget.find_all(
-            "div", class_="elementor-tab-desktop-title"
-        )
-        contents = widget.find_all(
-            "div", class_="elementor-tab-content"
-        )
+        titles = widget.find_all("div", class_="elementor-tab-desktop-title")
+        contents = widget.find_all("div", class_="elementor-tab-content")
 
         title_map = {}
         for title_div in titles:
@@ -665,9 +639,7 @@ def extract_tabs(soup):
                 continue
 
             # Check if this is a faculty detail tab
-            is_faculty_tab = any(
-                expected in title for expected in EXPECTED_TABS
-            )
+            is_faculty_tab = any(expected in title for expected in EXPECTED_TABS)
             if not is_faculty_tab:
                 continue
 
