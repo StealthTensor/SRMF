@@ -1,104 +1,49 @@
-# SRMF — SRM Faculty Data Scraper
+# SRMF
 
-[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+A Python script that reads the public staff pages of SRM (srmist.edu.in) and saves the profiles as JSON, CSV or an SQLite database.
 
-A robust and scalable web scraper designed to extract comprehensive faculty data from SRMIST ([srmist.edu.in/staff-finder/](https://www.srmist.edu.in/staff-finder/)). Extracts rich profile information including contact details, academic credentials, research interests, publications, awards, and professional experience into clean JSON and CSV formats.
+## What it does
 
----
+- **Finds the pages:** it looks in the site's sitemap first. If that is empty, it tries the site's own search, then each department, then the links on the staff finder page.
+- **Reads each page:** name, position, department, college, campus, research interest, education, publications, awards and the other tabs on the profile, plus the contact details shown there.
+- **Saves the result:** `faculty_data.json` with everything, and `faculty_data.csv` for a spreadsheet, both in `output/`.
+- **Continues after a stop:** every finished page is written to a checkpoint file, and `--resume` skips those pages.
 
-## Features
+## How it works
 
-- **Multi-Strategy URL Discovery**: Discovers faculty profile links via sitemaps, AJAX endpoints, and department-level crawling.
-- **Comprehensive Data Extraction**: Parses individual faculty profile pages for detailed academic and contact attributes.
-- **Resume-Capable**: Supports checkpointing (`.jsonl`) to seamlessly resume interrupted scraping sessions.
-- **Polite & Rate-Limited**: Configurable request delays to avoid server overload and ensure compliance with polite scraping practices.
-- **Dual Output Support**: Exports structured data simultaneously to formatted `JSON` and flattened `CSV` files.
-- **Real-Time Progress Tracking**: Integrated `tqdm` progress bar with real-time status reporting.
+- [`scraper.py`](scraper.py) does all of the above. It opens pages with `cloudscraper`, a library that acts like a normal browser, because the site turns away plain scripts.
+- [`export_to_db.py`](export_to_db.py) turns the JSON file into an SQLite database.
+- [`Makefile`](Makefile) has short names for the usual commands.
 
----
-
-## Quick Start
+## Run it
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/SRMF.git
+git clone https://github.com/StealthTensor/SRMF.git
 cd SRMF
+python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-python scraper.py
+python scraper.py --limit 3 --delay 3
+python export_to_db.py
 ```
 
----
+| Option | What it does |
+|---|---|
+| `--limit 3` | Stops after three pages |
+| `--delay 3` | Waits three seconds between pages (1.5 if you leave it out) |
+| `--resume` | Continues where the last run stopped |
+| `--output-dir data` | Saves somewhere else |
 
-## Usage
+`python scraper.py --help` lists the rest.
 
-Run the scraper using Python CLI flags to customize execution:
+## Limits
 
-- **Full Scrape**:
-  ```bash
-  python scraper.py
-  ```
-- **Limit Scrape Count** (e.g., scrape first 10 profiles):
-  ```bash
-  python scraper.py --limit 10
-  ```
-- **Set Request Delay** (default: `1.5` seconds):
-  ```bash
-  python scraper.py --delay 2
-  ```
-- **Custom Output Directory**:
-  ```bash
-  python scraper.py --output-dir ./my_output
-  ```
-- **Resume from Last Checkpoint**:
-  ```bash
-  python scraper.py --resume
-  ```
+- The result contains names, phone numbers and email addresses of real people. No scraped data is in this repo, and you should not publish yours or use it for mass mail.
+- The script does not read the site's `robots.txt` or terms. Check both, and ask the university, before you run it.
+- It depends on how the site's pages are built. When the site changes, fields come out empty.
+- For this page I tested the page reader and the export on one made-up profile. I did not run it against the live site again.
+- `make clean` leaves the checkpoint file in `output/`.
+- This is not an official SRM project.
 
----
+## Licence
 
-## Output
-
-Scraped data is saved to the designated `--output-dir` (default: `./output/`) in two distinct formats:
-
-1. **`srm_faculty_data.json`**: Full structured document containing nested lists for education, publications, awards, workshops, work experience, memberships, responsibilities, and social links.
-2. **`srm_faculty_data.csv`**: Tabular export with complex list/dict data flattened or JSON-encoded for easy import into database systems or spreadsheet software.
-
----
-
-## Data Fields
-
-| Field | Description |
-| :--- | :--- |
-| `name` | Faculty name |
-| `photo_url` | Profile photo URL |
-| `designation` | Position/title |
-| `specialization` | Area of specialization |
-| `phone` | Contact number |
-| `email` | Email address |
-| `department` | Department name |
-| `college` | College name |
-| `campus` | Campus name |
-| `experience` | Years of experience |
-| `research_interest` | Research projects/interests |
-| `bio` | Personal bio/summary |
-| `profile_url` | Source URL |
-| `social_links` | LinkedIn, Google Scholar, Scopus, ResearchGate |
-| `education` | Degree, Institute, Specialisation, Year |
-| `publications` | Publications list |
-| `awards` | Awards & achievements |
-| `workshops` | Workshops/Seminars/Conferences |
-| `work_experience` | Work history |
-| `memberships` | Professional memberships |
-| `responsibilities` | Administrative responsibilities |
-
----
-
-## Disclaimer
-
-This repository and tool are developed **for educational and research purposes only**. Users are responsible for ensuring compliance with SRMIST website terms of service, robots.txt directives, and applicable data collection laws.
-
----
-
-## License
-
-Distributed under the [MIT License](LICENSE). Copyright © 2025 SRMF Contributors.
+[MIT](LICENSE)
